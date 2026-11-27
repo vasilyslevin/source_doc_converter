@@ -1,6 +1,9 @@
+import shutil
 import subprocess
 import textwrap
 from pathlib import Path, PureWindowsPath
+
+import pytest
 
 ROOT = Path(__file__).parents[1]
 CONSTRAINTS = ROOT / "packaging" / "windows" / "constraints-windows.txt"
@@ -242,6 +245,7 @@ def test_windows_build_uses_structural_torch_lib_discovery() -> None:
     assert "Relevant torch DLL files discovered under distribution:" in build_script
 
 
+@pytest.mark.skipif(shutil.which("pwsh") is None, reason="pwsh (PowerShell 7) is not installed")
 def test_windows_build_helpers_are_callable_after_invoke_package_build_returns() -> None:
     build_script_path = ROOT / "packaging" / "windows" / "build.ps1"
     helper_scope_check = textwrap.dedent(
