@@ -15,4 +15,5 @@ venv/
 Thumbs.db
 *.log
 output/
+Converted/
 temp/

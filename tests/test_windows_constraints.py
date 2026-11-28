@@ -32,7 +32,7 @@ def test_windows_constraints_pin_critical_packages() -> None:
         "pyinstaller",
         "pyinstaller-hooks-contrib",
     } <= pins.keys()
-    assert pins["transformers"] == "4.51.3"
+    assert pins["transformers"] == "5.24.1"
 
 
 def test_windows_package_install_uses_constraints() -> None:
