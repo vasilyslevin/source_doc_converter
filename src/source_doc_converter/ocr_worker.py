@@ -4,6 +4,7 @@ from threading import Event
 
 from PySide6.QtCore import QObject, Signal, Slot
 
+from source_doc_converter.casefile_index import write_casefile_index
 from source_doc_converter.markdown_bundle import (
     bundle_destination_for_inputs,
     create_markdown_bundle,
@@ -72,6 +73,7 @@ class ProcessingWorker(QObject):
         total = len(self._input_paths)
         markdown_outputs: list[tuple[Path, Path]] = []
         omitted_markdown_sources: list[str] = []
+        produced_files: list[Path] = []
         bundle_destination: Path | None = None
         if self._create_markdown and self._create_markdown_bundle:
             try:
@@ -130,6 +132,7 @@ class ProcessingWorker(QObject):
                     )
                     docling_input = ocr_result.output_path
                     success_paths.append(str(ocr_result.output_path))
+                    produced_files.append(ocr_result.output_path)
                     for warning in ocr_result.warnings:
                         success_paths.append(f"Warning: {warning}")
                     self._append_timings(success_paths, ocr_result.timings)
@@ -154,6 +157,9 @@ class ProcessingWorker(QObject):
                     )
                     self.stage_changed.emit("Finalizing Markdown/JSON outputs")
                     self._append_docling_outputs(success_paths, docling_result)
+                    for created in (docling_result.markdown_path, docling_result.json_path):
+                        if created is not None:
+                            produced_files.append(created)
                     if self._create_markdown and docling_result.markdown_path is not None:
                         markdown_outputs.append((input_path, docling_result.markdown_path))
                     for warning in docling_result.warnings:
@@ -198,10 +204,20 @@ class ProcessingWorker(QObject):
                 self.stage_changed.emit(f"Combined Markdown bundle failed: {error}")
             else:
                 self.stage_changed.emit(f"Combined Markdown bundle created: {bundle_path}")
+                produced_files.append(bundle_path)
         elif self._create_markdown and self._create_markdown_bundle and not cancelled:
             self.stage_changed.emit(
                 "Combined Markdown bundle skipped: no Markdown outputs were created."
             )
+        if produced_files or not cancelled:
+            try:
+                write_casefile_index(
+                    self._input_paths,
+                    tuple(dict.fromkeys(produced_files)),
+                    self._output_directory,
+                )
+            except OSError as error:
+                self.stage_changed.emit(f"Casefile index could not be written: {error}")
         elapsed = time.monotonic() - batch_started
         self.stage_changed.emit(f"Timing: Total batch {elapsed:.2f}s")
         self.finished.emit(cancelled, succeeded, failed)
