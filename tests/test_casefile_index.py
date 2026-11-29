@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pypdf import PdfWriter
@@ -42,7 +42,7 @@ def test_manifest_records_two_outputs_with_hashes_and_page_counts(tmp_path: Path
         [source],
         [searchable, markdown],
         tmp_path / "out",
-        generated_at=datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc),
+        generated_at=datetime(2026, 11, 29, 12, 0, tzinfo=UTC),
     )
 
     assert index["schema_version"] == 1

@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+import logging
+from collections.abc import Iterable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterable, Mapping
 
 SCHEMA_VERSION = 1
 INDEX_FILENAME = "casefile_index.json"
 MARKDOWN_PAGE_BREAK = "<!-- PDF_PAGE_BREAK -->"
+
+LOG = logging.getLogger(__name__)
+
 FORMATS = {".pdf": "pdf", ".md": "markdown", ".json": "json"}
 PAGE_COUNT_METHODS = {
     "pdf": "pypdf.PdfReader page length",
@@ -54,8 +58,8 @@ def page_count(path: Path) -> tuple[int | None, str]:
             pages = json.loads(text).get("pages")
             if isinstance(pages, list) and pages:
                 return len(pages), "json"
-    except Exception:
-        pass
+    except Exception:  # a reader outage is reported as unavailable, never raised
+        LOG.debug("page count unavailable for %s", path, exc_info=True)
     return None, "unavailable"
 
 
@@ -155,7 +159,7 @@ def build_casefile_index(
     output_entries = [_entry(Path(item), destination) for item in outputs]
     return {
         "schema_version": SCHEMA_VERSION,
-        "generated_at": (generated_at or datetime.now(timezone.utc)).isoformat(),
+        "generated_at": (generated_at or datetime.now(UTC)).isoformat(),
         "page_count_method": PAGE_COUNT_METHODS,
         "sources": source_entries,
         "outputs": output_entries,
